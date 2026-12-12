@@ -1,8 +1,13 @@
 {
   "name": "@forgeron/icons",
   "version": "0.0.0",
-  "private": true,
+  "homepage": "https://github.com/forgeronsh/ui/tree/main/packages/icons",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/forgeronsh/ui.git",
+    "directory": "packages/icons"
+  },
   "files": [
     "dist"
   ],
@@ -32,7 +37,8 @@
         "types": "./dist/catalog.d.ts",
         "default": "./dist/catalog.js"
       }
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "generate": "bun scripts/generate.ts",

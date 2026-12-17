@@ -13,6 +13,7 @@
     "@astrojs/react": "7.1.10",
     "@forgeron/icons": "workspace:*",
     "@forgeron/shaders": "workspace:*",
+    "@forgeron/ui": "workspace:*",
     "astro": "7.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

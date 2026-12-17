@@ -1,24 +1,34 @@
 ---
-import { Search01Icon } from "@forgeron/icons";
 import Gallery from "../components/Gallery";
 import Layout from "../components/Layout.astro";
-import SectionHead from "../components/SectionHead.astro";
 import { catalogData } from "../lib/data";
 
 const { version, index } = catalogData();
+const total = index.entries.length.toLocaleString("en");
+const duo = index.entries.filter((e) => e[4] === 1).length.toLocaleString("en");
 ---
 
-<Layout title="Forgeron icons — gallery" description="Every icon of @forgeron/icons." page="gallery">
+<Layout title="Forgeron icons" description={`${total} pixel icons on a 12-pixel grid, in one or two tones: search, copy, download.`}>
   <section class="rail hero">
-    <SectionHead index="/0.1" label="Gallery" meta={`${index.entries.length.toLocaleString("en")} icons · ${index.categories.length} categories`}>
-      <h1 class="f-title f-h1">Every icon,<br />one grid.</h1>
-      <p class="t-lead">Our own icons, drawn on a 12-pixel grid in two tones.</p>
-    </SectionHead>
+    <header class="sec-head">
+      <div class="sec-index" aria-hidden="true">/0.0</div>
+      <div class="sec-title">
+        <h1 class="hero-title">Every icon,<br />one grid.</h1>
+        <p class="t-lead">{total} icons drawn on a 12-pixel grid, {duo} of them in two tones. Search, copy the SVG or the React line, download at any size.</p>
+        <div class="hero-cmd" id="install">
+          <code class="hero-cmd-code" id="hero-install">bun add @forgeron/icons</code>
+          <button type="button" class="fg-btn fg-btn-sm" data-copy="hero-install">Copy</button>
+        </div>
+      </div>
+    </header>
     <canvas class="hero-dither" data-dither data-px="4" aria-hidden="true"></canvas>
   </section>
-  <div class="rail spacer t-mono dim"><span>/0.1 → Catalog</span><span>[ Search · filter · open ]</span></div>
-  <section class="rail">
+
+  <div class="rail spacer t-mono dim">
+    <span>/0.1 → Catalog</span><span>[ {total} icons · {index.categories.length} categories ]</span>
+  </div>
+  <section class="rail" aria-label="Catalog">
     <link rel="preload" href={`/data/${version}/index.json`} as="fetch" crossorigin="anonymous" />
-    <Gallery client:only="react" version={version} searchIcon={Search01Icon} />
+    <Gallery client:only="react" version={version} />
   </section>
 </Layout>

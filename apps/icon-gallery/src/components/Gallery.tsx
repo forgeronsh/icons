@@ -1,5 +1,19 @@
-import type { IconVariant, PixelIcon } from "@forgeron/icons";
+import type { IconVariant } from "@forgeron/icons";
+import { Copy01Icon, GridViewIcon } from "@forgeron/icons";
 import { Icon } from "@forgeron/icons/react";
+// The renderer alone: the package entry re-exports every icon, which the island should not load.
+import { toSvg } from "@forgeron/icons/render";
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  PixelLoader,
+  SearchBox,
+  Segmented,
+  Select,
+  Toaster,
+  useToast,
+} from "@forgeron/ui";
 import {
   useCallback,
   useDeferredValue,
@@ -8,7 +22,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { copyText } from "../lib/export";
 import { createLoader, type Catalog, type GalleryEntry, type Loader } from "../lib/loader";
 import {
   countByCategory,
@@ -18,84 +34,68 @@ import {
   searchFromQuery,
   type GalleryQuery,
 } from "../lib/search";
-import { IconDetail } from "./IconDetail";
-import { fig } from "./parts";
+import { gridStep, TILE_SIZES, type TileSize } from "../lib/grid";
+import { IconPanel } from "./IconPanel";
 
 const PAGE = 240;
-
-function Seg<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string; disabled?: boolean }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="seg" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          disabled={o.disabled}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Tile({
-  entry,
-  loader,
-  variant,
-  onOpen,
-}: {
-  entry: GalleryEntry;
-  loader: Loader;
-  variant: IconVariant;
-  onOpen: (name: string) => void;
-}) {
-  const data = loader.get(entry.name);
-  return (
-    <li>
-      <button
-        type="button"
-        className="tile"
-        onClick={() => onOpen(entry.name)}
-        title={data?.description ?? entry.name}
-      >
-        <span className="tile-fig t-mono">{fig(entry.index).slice(4)}</span>
-        <span className="tile-art">
-          {data ? (
-            <Icon icon={data.icon} variant={entry.duo ? variant : "mono"} size={36} />
-          ) : (
-            <span className="tile-wait" aria-hidden="true" />
-          )}
-        </span>
-        <span className="tile-name">{entry.name}</span>
-      </button>
-    </li>
-  );
-}
 
 /** The query in the address bar when the page opens (the island renders on the client only). */
 const initial = () => queryFromSearch(window.location.search);
 
-export default function Gallery({
-  version,
-  searchIcon,
+/** One icon of the grid: a slab that opens the detail, a key that copies the SVG at once. */
+function Tile({
+  entry,
+  loader,
+  variant,
+  size,
+  open,
+  onOpen,
+  onCopy,
 }: {
-  version: string;
-  /** Given by the page, so the island never imports the package entry and its every icon. */
-  searchIcon: PixelIcon;
+  entry: GalleryEntry;
+  loader: Loader;
+  variant: IconVariant;
+  size: number;
+  open: boolean;
+  onOpen: (name: string) => void;
+  onCopy: (entry: GalleryEntry) => void;
 }) {
+  const data = loader.get(entry.name);
+  return (
+    <li className="ig-cell">
+      <button
+        type="button"
+        className="ig-tile"
+        data-name={entry.name}
+        aria-pressed={open}
+        title={data?.description ?? entry.name}
+        onClick={() => onOpen(entry.name)}
+      >
+        <span className="ig-tile-art">
+          {data ? (
+            <Icon icon={data.icon} variant={entry.duo ? variant : "mono"} size={size} />
+          ) : (
+            <PixelLoader cells={3} size="sm" pattern="wave" />
+          )}
+        </span>
+        <span className="ig-tile-name">{entry.name}</span>
+      </button>
+      <IconButton
+        icon={Copy01Icon}
+        label={`Copy the SVG of ${entry.name}`}
+        size="sm"
+        variant="boxed"
+        className="ig-tile-copy"
+        tabIndex={-1}
+        disabled={!data}
+        onClick={() => onCopy(entry)}
+      />
+    </li>
+  );
+}
+
+function GalleryBody({ version }: { version: string }) {
+  const toast = useToast();
   const loader = useMemo(() => createLoader(version), [version]);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [failed, setFailed] = useState(false);
@@ -116,8 +116,9 @@ export default function Gallery({
     return q;
   });
   const [variant, setVariant] = useState<IconVariant>("duo");
+  const [tileSize, setTileSize] = useState<TileSize>("m");
   const [open, setOpen] = useState<string | null>(() => initial().icon);
-  const search = useRef<HTMLInputElement>(null);
+  const grid = useRef<HTMLUListElement>(null);
   const sentinel = useRef<HTMLLIElement>(null);
   const deferredText = useDeferredValue(query.text);
   // How many tiles are shown, for this query only: a new query starts again from one page.
@@ -125,10 +126,14 @@ export default function Gallery({
   const [page, setPage] = useState({ key, limit: PAGE });
   const limit = page.key === key ? page.limit : PAGE;
 
-  // The address bar holds the query, so a category or an icon can be linked.
+  // The address bar holds the query, so a search, a category or an icon can be linked.
   useEffect(() => {
     const next = `${window.location.pathname}${searchFromQuery({ ...query, icon: open })}`;
-    window.history.replaceState(null, "", next);
+    try {
+      window.history.replaceState(window.history.state, "", next);
+    } catch {
+      // A sandboxed frame may refuse to change the address: the gallery works without it.
+    }
   }, [query, open]);
 
   const results = useMemo(
@@ -151,17 +156,18 @@ export default function Gallery({
     return () => io.disconnect();
   }, [key, limit, more]);
 
+  // `/` goes to the search from anywhere, as on the component gallery.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement | null)?.closest("input, textarea, select");
-      if (e.key === "/" && !typing && !open) {
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
-        search.current?.focus();
+        document.querySelector<HTMLInputElement>(".ig-search input")?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, []);
 
   const update = useCallback(
     (patch: Partial<GalleryQuery>) => setQuery((q) => ({ ...q, ...patch })),
@@ -174,139 +180,227 @@ export default function Gallery({
   useEffect(() => {
     if (openEntry) loader.need([openEntry]);
   }, [loader, openEntry]);
-  const category = totals.find((c) => c.id === query.category);
-  const move = (step: number) => {
-    const i = results.findIndex((e) => e.name === open);
-    const next = results[(i + step + results.length) % results.length];
-    if (next) setOpen(next.name);
+
+  const copySvg = useCallback(
+    async (entry: GalleryEntry) => {
+      const data = loader.get(entry.name);
+      if (!data) return;
+      try {
+        await copyText(toSvg(data.icon, { variant: entry.duo ? variant : "mono" }));
+        toast.add({ title: `Copied ${entry.name}`, description: "The SVG, in currentColor." });
+      } catch {
+        toast.add({ title: "The clipboard refused", type: "danger" });
+      }
+    },
+    [loader, variant, toast],
+  );
+
+  const move = useCallback(
+    (step: number) => {
+      const i = results.findIndex((e) => e.name === open);
+      const next = results[(i + step + results.length) % results.length];
+      if (!next) return;
+      setOpen(next.name);
+      // Brings the new tile into view, the panel stays where it is.
+      grid.current
+        ?.querySelector<HTMLElement>(`[data-name="${next.name}"]`)
+        ?.scrollIntoView({ block: "nearest" });
+    },
+    [results, open],
+  );
+
+  // Arrows walk the grid row by row, Enter opens (the button's own), C copies the SVG.
+  const onGridKey = (e: ReactKeyboardEvent<HTMLUListElement>) => {
+    const tile = (e.target as HTMLElement).closest<HTMLButtonElement>(".ig-tile");
+    if (!tile || !grid.current) return;
+    const tiles = [...grid.current.querySelectorAll<HTMLButtonElement>(".ig-tile")];
+    const at = tiles.indexOf(tile);
+    const step = gridStep(e.key, grid.current);
+    if (step !== 0) {
+      e.preventDefault();
+      tiles[Math.max(0, Math.min(tiles.length - 1, at + step))]?.focus();
+      return;
+    }
+    if (e.key === "c" && !e.metaKey && !e.ctrlKey) {
+      const entry = byName.get(tile.dataset.name ?? "");
+      if (entry) void copySvg(entry);
+    }
   };
 
+  const category = totals.find((c) => c.id === query.category);
+  const art = TILE_SIZES[tileSize];
+
   return (
-    <div className="gallery">
-      <aside className="side" aria-label="Filters">
-        <div className="side-block">
-          <span className="side-label t-mono dim">Variant</span>
-          <Seg<IconVariant>
+    <div className="ig" data-open={openEntry ? "" : undefined}>
+      <aside className="side ig-side" aria-label="Categories">
+        <div className="side-group">
+          <p className="side-head">Categories</p>
+          <button
+            type="button"
+            className="ig-cat"
+            aria-current={query.category === null ? "page" : undefined}
+            onClick={() => update({ category: null })}
+          >
+            <span>All icons</span>
+            <span className="ig-count">{entries.length.toLocaleString("en")}</span>
+          </button>
+          {totals.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="ig-cat"
+              aria-current={query.category === c.id ? "page" : undefined}
+              onClick={() => update({ category: query.category === c.id ? null : c.id })}
+            >
+              <span>{c.label}</span>
+              <span className="ig-count">{c.total.toLocaleString("en")}</span>
+            </button>
+          ))}
+        </div>
+        <p className="ig-side-note t-small">
+          Categories and labels are our own taxonomy, drawn from the names.
+        </p>
+      </aside>
+
+      <section className="ig-main" aria-label="Icons">
+        <div className="ig-bar">
+          <SearchBox
+            className="ig-search"
+            shortcut="/"
+            aria-label="Search icons by name, label or alias"
+            placeholder={`Search ${entries.length.toLocaleString("en")} icons…`}
+            value={query.text}
+            onChange={(e) => update({ text: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") update({ text: "" });
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                grid.current?.querySelector<HTMLElement>(".ig-tile")?.focus();
+              }
+            }}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <Select
+            className="ig-cat-select"
+            aria-label="Category"
+            value={query.category ?? ""}
+            onChange={(e) => update({ category: e.target.value || null })}
+            options={[
+              { value: "", label: `All icons (${entries.length})` },
+              ...totals.map((c) => ({ value: c.id, label: `${c.label} (${c.total})` })),
+            ]}
+          />
+          <Segmented
             label="Variant"
             value={variant}
-            onChange={setVariant}
+            onChange={(v) => setVariant(v as IconVariant)}
             options={[
               { value: "mono", label: "Mono" },
               { value: "duo", label: "Duo" },
             ]}
           />
+          <Segmented
+            label="Size in the grid"
+            value={tileSize}
+            onChange={(v) => setTileSize(v as TileSize)}
+            options={(Object.keys(TILE_SIZES) as TileSize[]).map((s) => ({
+              value: s,
+              label: String(TILE_SIZES[s]),
+              ariaLabel: `${TILE_SIZES[s]} pixels`,
+            }))}
+          />
         </div>
-        <nav className="side-block side-cats" aria-label="Categories">
-          <span className="side-label t-mono dim">Categories</span>
-          <ul>
-            <li>
-              <button
-                type="button"
-                className="cat"
-                aria-current={query.category === null ? "true" : undefined}
-                onClick={() => update({ category: null })}
-              >
-                <span className="cat-name">All icons</span>
-                <span className="cat-count t-mono">{entries.length}</span>
-              </button>
-            </li>
-            {totals.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  className="cat"
-                  aria-current={query.category === c.id ? "true" : undefined}
-                  onClick={() => update({ category: query.category === c.id ? null : c.id })}
-                >
-                  <span className="cat-name">{c.label}</span>
-                  <span className="cat-count t-mono">{c.total}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <p className="side-note t-small">
-          Categories and labels are our own taxonomy, derived from the names.
-        </p>
-      </aside>
-
-      <section className="results" aria-label="Icons">
-        <div className="bar">
-          <label className="search">
-            <span className="search-icon" aria-hidden="true">
-              <Icon icon={searchIcon} size={18} />
-            </span>
-            <span className="sr-only">Search icons by name or label</span>
-            <input
-              ref={search}
-              type="search"
-              placeholder={`Search ${entries.length.toLocaleString("en")} names, labels, aliases…`}
-              value={query.text}
-              onChange={(e) => update({ text: e.target.value })}
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <kbd className="t-mono dim">/</kbd>
-          </label>
-          <div className="bar-meta t-mono">
-            {category ? (
-              <button type="button" className="chip on" onClick={() => update({ category: null })}>
-                {category.label} ×
-              </button>
-            ) : null}
-            <span className="dim">
-              <span className="muted">{results.length.toLocaleString("en")}</span> results
-            </span>
-          </div>
+        <div className="ig-status">
+          <span className="ig-status-count">
+            <strong>{results.length.toLocaleString("en")}</strong>{" "}
+            {results.length === 1 ? "icon" : "icons"}
+            {category ? <> in {category.label}</> : null}
+            {query.text ? <> for “{query.text}”</> : null}
+          </span>
+          <span className="ig-status-keys">
+            <Icon icon={GridViewIcon} size={12} variant="mono" /> Arrows to move, Enter to open, C
+            to copy
+          </span>
         </div>
 
         {!catalog ? (
-          <div className="empty dots-bg">
-            <p className="f-title f-h4">
-              {failed ? "The catalog did not load." : "Loading the catalog…"}
-            </p>
+          <div className="ig-empty">
+            {failed ? (
+              <EmptyState
+                title="The catalog did not load"
+                description="Check the connection, then reload the page."
+              />
+            ) : (
+              <PixelLoader cells={5} size="lg" pattern="wave" label="Loading the catalog" />
+            )}
           </div>
         ) : results.length === 0 ? (
-          <div className="empty dots-bg">
-            <p className="f-title f-h4">No icon matches.</p>
-            <p className="t-small">Try another word, or clear the filters.</p>
-            <button type="button" className="btn btn-sm" onClick={() => setQuery(EMPTY_QUERY)}>
-              Clear filters
-            </button>
+          <div className="ig-empty">
+            <EmptyState
+              title="No icon matches"
+              description="Try another word, a synonym, or clear the filters."
+              action={
+                <Button size="sm" onClick={() => setQuery(EMPTY_QUERY)}>
+                  Clear filters
+                </Button>
+              }
+            />
           </div>
         ) : (
-          <ul className="grid">
+          <ul
+            ref={grid}
+            className="ig-grid"
+            data-size={tileSize}
+            aria-label="Results"
+            onKeyDown={onGridKey}
+          >
             {shown.map((entry) => (
               <Tile
                 key={entry.name}
                 entry={entry}
                 loader={loader}
                 variant={variant}
+                size={art}
+                open={entry.name === open}
                 onOpen={setOpen}
+                onCopy={copySvg}
               />
             ))}
             {shown.length < results.length ? (
-              <li ref={sentinel} className="grid-more" aria-hidden="true" />
+              <li ref={sentinel} className="ig-more" aria-hidden="true">
+                <PixelLoader cells={3} size="md" />
+              </li>
             ) : null}
           </ul>
         )}
       </section>
 
       {openEntry && catalog ? (
-        <IconDetail
+        <IconPanel
           entry={openEntry}
           data={loader.get(openEntry.name)}
           categories={catalog.categories}
           variant={variant}
           onVariant={setVariant}
-          onClose={() => setOpen(null)}
-          onMove={move}
-          onCategory={(id) => {
+          onClose={() => {
+            const name = openEntry.name;
             setOpen(null);
-            update({ category: id });
+            grid.current?.querySelector<HTMLElement>(`[data-name="${name}"]`)?.focus();
           }}
+          onMove={move}
+          onCategory={(id) => update({ category: id, text: "" })}
+          onSearch={(text) => update({ text, category: null })}
         />
       ) : null}
     </div>
+  );
+}
+
+export default function Gallery({ version }: { version: string }) {
+  return (
+    <Toaster limit={2}>
+      <GalleryBody version={version} />
+    </Toaster>
   );
 }

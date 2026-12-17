@@ -1,7 +1,8 @@
 # @forgeron/icon-gallery
 
 The gallery of [`@forgeron/icons`](../../packages/icons/README.md), in the same identity as the component
-gallery ([`apps/ui-gallery`](../ui-gallery/README.md)). Not deployed yet.
+gallery ([`apps/ui-gallery`](../ui-gallery/README.md)), on `icons.forgeron.sh`. A release of `@forgeron/icons`
+deploys it; a pull request that touches it gets a preview link.
 
 ```sh
 bun run --cwd apps/icon-gallery dev   # http://localhost:5179

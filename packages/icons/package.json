@@ -1,11 +1,11 @@
 {
   "name": "@forgeron/icons",
   "version": "0.0.0",
-  "homepage": "https://github.com/forgeronsh/ui/tree/main/packages/icons",
+  "homepage": "https://github.com/forgeronsh/icons/tree/main/packages/icons",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/forgeronsh/ui.git",
+    "url": "git+https://github.com/forgeronsh/icons.git",
     "directory": "packages/icons"
   },
   "files": [
@@ -47,10 +47,10 @@
     "trim:check": "bun scripts/trim.ts --check"
   },
   "devDependencies": {
+    "@icons/tsconfig": "workspace:*",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@ui/tsconfig": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rolldown": "1.2.16"

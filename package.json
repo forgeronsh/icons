@@ -1,0 +1,39 @@
+{
+  "name": "icons",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Forgeron Sans pixel typeface and its site",
+  "license": "Apache-2.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun run test && bun run knip && bun run deps",
+    "typecheck": "moon run :typecheck",
+    "lint": "oxlint",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "vitest run",
+    "knip": "knip",
+    "deps": "depcruise apps packages --config .dependency-cruiser.cjs"
+  },
+  "devDependencies": {
+    "@icons/tsconfig": "workspace:*",
+    "@moonrepo/cli": "2.6.2",
+    "dependency-cruiser": "18.7.0",
+    "knip": "6.42.1",
+    "oxfmt": "0.74.0",
+    "oxlint": "1.89.0",
+    "publint": "0.3.25",
+    "tsdown": "0.23.10",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  },
+  "overrides": {
+    "@forgeron/icons": "workspace:*",
+    "@forgeron/shaders": "https://github.com/forgeronsh/ui/releases/download/shaders-v0.1.0/forgeron-shaders-0.1.0.tgz"
+  },
+  "packageManager": "bun@1.4.4"
+}

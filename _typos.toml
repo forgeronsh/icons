@@ -1,0 +1,12 @@
+# Spelling exceptions: words that are right in this repository.
+[default.extend-identifiers]
+iy = "iy"
+
+# `\p{Nd}` (the decimal-number class) in a regular expression of the specimen.
+[default.extend-words]
+nd = "nd"
+ND = "ND"
+
+# The icon names, aliases and their generated catalog keep the spellings of the public names (advertisiment, potrait).
+[files]
+extend-exclude = ["LICENSE", "bun.lock", "Cargo.lock", "packages/icons/src"]

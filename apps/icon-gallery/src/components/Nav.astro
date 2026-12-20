@@ -1,7 +1,7 @@
 ---
-import { ArrowUpRight01Icon, ForgeronIcon, toSvg } from "@forgeron/icons";
+import { SiteBrand } from "@forgeron/ui";
+import { ArrowUpRight01Icon, toSvg } from "@forgeron/icons";
 
-const mark = toSvg(ForgeronIcon, { size: 22 }) ?? "";
 const out = toSvg(ArrowUpRight01Icon, { size: 12 }) ?? "";
 const themes = [
   { v: "system", label: "System" },
@@ -13,10 +13,7 @@ const themes = [
 <!-- The component gallery's top bar: the wordmark, the sections as flat keys, the theme as a segmented well. -->
 <nav class="nav" aria-label="Main navigation">
   <div class="rail">
-    <a href="/" class="nav-brand" aria-label="Forgeron icons, home">
-      <span set:html={mark} />
-      <span class="nav-word">Forgeron<span class="dim">/</span>Icons</span>
-    </a>
+    <SiteBrand site="icons" />
     <div class="nav-links">
       <a href="/" aria-current="page">Icons</a>
       <a href="https://ui.forgeron.sh">Components <span class="nav-out" set:html={out} /></a>

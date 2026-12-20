@@ -28,7 +28,7 @@ if (import.meta.main) {
   const [version, outDir] = process.argv.slice(2);
   if (!version || !outDir)
     throw new Error("usage: bun scripts/stage-package.ts <version> <out-dir>");
-  const src = join(import.meta.dirname, "..", "packages", "font");
+  const src = join(import.meta.dirname, "..", "packages", "icons");
   const manifest = JSON.parse(await readFile(join(src, "package.json"), "utf8")) as Manifest;
   const staged = stageManifest(manifest, version);
   await rm(outDir, { recursive: true, force: true });

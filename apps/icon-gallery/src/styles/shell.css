@@ -366,3 +366,10 @@ select {
   padding: 24px var(--gutter) 32px;
   border-top: 1px solid var(--line);
 }
+
+/* The shared header and footer follow the full-width page: the edges of the categories and of the grid. */
+:root {
+  --site-w: 100%;
+  --site-pad: 14px;
+  --site-pad-r: 33px;
+}

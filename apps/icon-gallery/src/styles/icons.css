@@ -37,21 +37,6 @@ code {
     font-size: 50px;
   }
 }
-.hero-dither {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 46%;
-  height: 100%;
-  opacity: 0.55;
-  mask-image: linear-gradient(to right, transparent, #000 45%);
-}
-@media (max-width: 760px) {
-  .hero-dither {
-    width: 100%;
-    opacity: 0.25;
-  }
-}
 
 /* A line of code and its copy button, one control height. */
 /* Trame's command line: a sunken mono field, the copy key at its end. */

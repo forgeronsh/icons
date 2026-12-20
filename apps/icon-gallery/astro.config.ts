@@ -5,6 +5,10 @@ export default defineConfig({
   site: "https://icons.forgeron.sh",
   server: { port: 5179 },
   integrations: [react()],
-  // The workspace packages ship as TypeScript sources: Vite compiles them.
-  vite: { ssr: { noExternal: ["@forgeron/ui", "@forgeron/icons"] } },
+  // The kit is a release tarball whose code imports `@forgeron/icons`, a workspace package that
+  // ships as TypeScript sources: Vite bundles both, in every environment (Node cannot load the sources).
+  vite: {
+    ssr: { noExternal: [/^@forgeron\//] },
+    environments: { prerender: { resolve: { noExternal: [/^@forgeron\//] } } },
+  },
 });

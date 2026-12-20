@@ -1,0 +1,60 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "@forgeron/ui/styles.css";
+import "../styles/shell.css";
+import "../styles/icons.css";
+import Nav from "./Nav.astro";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <!-- The anvil on a transparent ground, as on ui.forgeron.sh. -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/ForgeronSans-Medium.otf" as="font" type="font/otf" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Silkscreen&display=swap"
+    />
+    <!-- The saved theme, before the first paint (the component gallery's key: one choice for both). -->
+    <script is:inline>
+      try {
+        var t = localStorage.getItem("fg-gallery-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip fg-btn fg-btn-sm" href="#main">Skip to content</a>
+    <Nav />
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="rail foot t-mono dim">
+      <span>@forgeron/icons · Apache-2.0</span>
+      <span>Drawn by Forgeron on a 12-pixel grid · light and dark</span>
+      <a href="https://ui.forgeron.sh">ui.forgeron.sh</a>
+    </footer>
+    <script>
+      import "../lib/view";
+      import "../lib/dither-field";
+      import "../lib/copy";
+    </script>
+  </body>
+</html>

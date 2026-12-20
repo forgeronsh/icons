@@ -1,0 +1,725 @@
+/* The icon gallery: the component gallery's hero and sidebar (apps/ui-gallery/src/styles/gallery.css),
+   then the catalog: a toolbar, a grid of raised tiles, a docked panel. On top of shell.css; the controls
+   bring their own styles from @forgeron/ui. Every panel nests its radii: inner = outer - padding. */
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 60;
+  background: var(--bg);
+}
+.skip:focus {
+  top: 12px;
+}
+code {
+  font-family: var(--font-mono);
+}
+/* ---------------------------------------------------------------- hero */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+}
+.hero .sec-head {
+  position: relative;
+  z-index: 1;
+  border-bottom: 0;
+  padding-bottom: 56px;
+}
+/* The headline in the pixel face, at a multiple of 10 px so every pixel lands whole (Trame's rule). */
+.hero-title {
+  margin: 0;
+  font: 700 80px/1 var(--px);
+}
+@media (max-width: 760px) {
+  .hero-title {
+    font-size: 50px;
+  }
+}
+.hero-dither {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 46%;
+  height: 100%;
+  opacity: 0.55;
+  mask-image: linear-gradient(to right, transparent, #000 45%);
+}
+@media (max-width: 760px) {
+  .hero-dither {
+    width: 100%;
+    opacity: 0.25;
+  }
+}
+
+/* A line of code and its copy button, one control height. */
+/* Trame's command line: a sunken mono field, the copy key at its end. */
+.hero-cmd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 5px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+  background: var(--fill-1);
+  box-shadow: var(--sink);
+}
+.hero-cmd-code {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+.hero-cmd-code pre {
+  margin: 0;
+  padding: 7px 12px;
+  background: transparent !important;
+  font: 400 13px/20px var(--font-mono);
+}
+.hero-cmd .fg-btn {
+  flex: none;
+}
+
+.hero .t-lead {
+  margin-top: -4px;
+}
+.hero-cmd-code {
+  padding: 7px 12px;
+  font: 400 13px/20px var(--font-mono);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .nav-links {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .nav-end > .fg-btn {
+    display: none;
+  }
+  .nav-word {
+    font-size: 15px;
+  }
+}
+.nav-out {
+  display: inline-flex;
+  color: var(--ink-dim);
+}
+
+/* ---------------------------------------------------------------- catalog layout */
+
+/* The categories, the grid, and the open icon docked on the right. */
+.ig {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: calc(100vh - var(--nav-h));
+}
+.ig[data-open] {
+  grid-template-columns: 232px minmax(0, 1fr) 380px;
+}
+
+.side {
+  position: sticky;
+  top: var(--nav-h);
+  align-self: start;
+  max-height: calc(100vh - var(--nav-h));
+  overflow-y: auto;
+  padding: 24px 0 40px;
+  border-right: 1px solid var(--line);
+}
+.side-group {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 20px;
+}
+/* Trame's rail heading: the pixel face at 10 px, in capitals. */
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 22px 6px;
+  color: var(--ink-3);
+  font: 500 10px/1 var(--px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* Trame's nav items: a key under the pointer, a key at rest on the current page. */
+.side a {
+  margin: 0 12px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 20px;
+  transition:
+    background-color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    color var(--motion-fast);
+}
+.side a:hover {
+  background: var(--surface);
+  box-shadow: var(--shadow-key-flat);
+  color: var(--ink);
+}
+.side a[aria-current="page"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-key);
+  color: var(--ink);
+}
+/* A category: the sidebar's link, its count at the end. */
+.ig-cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 12px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    color var(--motion-fast);
+}
+.ig-cat:hover {
+  background: var(--surface);
+  box-shadow: var(--shadow-key-flat);
+  color: var(--ink);
+}
+.ig-cat[aria-current="page"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-key);
+  color: var(--ink);
+}
+.ig-count {
+  color: var(--ink-dim);
+  font: 400 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ig-side-note {
+  padding: 4px 22px 0;
+  color: var(--ink-dim);
+}
+
+.ig-main {
+  min-width: 0;
+  padding: 0 var(--gutter) 48px;
+}
+
+/* ---------------------------------------------------------------- toolbar */
+
+/* Stays under the top bar while the grid scrolls. */
+.ig-bar {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 16px var(--gutter) 12px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+.ig-search {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.ig-cat-select {
+  display: none;
+}
+.ig-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 0 0 14px;
+  color: var(--ink-dim);
+  font-size: 12.5px;
+}
+.ig-status strong {
+  color: var(--ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ig-status-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------------------------------------------------------------- grid */
+
+.ig-grid {
+  --tile: 112px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr));
+  gap: 8px;
+}
+.ig-grid[data-size="s"] {
+  --tile: 92px;
+}
+.ig-grid[data-size="l"] {
+  --tile: 136px;
+}
+.ig-cell {
+  position: relative;
+}
+/* A raised slab, as the component gallery's cards; the pressed one is the open icon. */
+.ig-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  aspect-ratio: 1 / 1.05;
+  padding: 10px 8px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r3);
+  background: var(--surface);
+  box-shadow: var(--slab);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color var(--t1),
+    background-color var(--t1),
+    box-shadow var(--t1);
+}
+.ig-tile:hover {
+  border-color: var(--ink-3);
+}
+.ig-tile[aria-pressed="true"] {
+  border-color: var(--ink-face);
+  box-shadow:
+    var(--slab),
+    0 0 0 1px var(--ink-face);
+}
+.ig-tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r3);
+}
+.ig-tile-art {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.ig-tile-art svg {
+  display: block;
+}
+.ig-tile-name {
+  width: 100%;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font: 400 11px/14px var(--font-mono);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ig-tile:hover .ig-tile-name,
+.ig-tile[aria-pressed="true"] .ig-tile-name {
+  color: var(--ink);
+}
+/* The quick copy: hidden until the tile is pointed at, then it fades in (no slide). */
+.ig-tile-copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--t1),
+    filter var(--t1);
+}
+.ig-cell:hover .ig-tile-copy,
+.ig-cell:focus-within .ig-tile-copy {
+  opacity: 1;
+  filter: none;
+}
+@media (hover: none) {
+  .ig-tile-copy {
+    display: none;
+  }
+}
+.ig-more {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--ink-dim);
+}
+.ig-empty {
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+  background-size: 12px 12px;
+  color: var(--ink-dim);
+}
+
+/* ---------------------------------------------------------------- panel */
+
+/* Docked on the right and sticky; it appears with opacity and blur, never sliding in. */
+.ig-panel {
+  --nest-r: var(--r3);
+  position: sticky;
+  top: var(--nav-h);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - var(--nav-h));
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+  animation: var(--motion-enter);
+}
+.ig-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 16px 12px 20px;
+}
+.ig-panel-id {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ig-panel-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 600 17px/22px var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.ig-panel-export {
+  color: var(--ink-dim);
+  font: 400 12px/16px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.ig-panel-nav {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+/* The stage: a raised slab on the dotted ground, the drawing in the middle, smaller sizes below. */
+.ig-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin: 0 16px;
+  padding: 36px 12px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--nest-r);
+  background-color: var(--surface);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+  background-size: 12px 12px;
+  box-shadow: var(--slab);
+  color: var(--ink);
+}
+.ig-stage[data-backdrop="light"] {
+  --dot: rgba(21, 21, 21, 0.17);
+  background-color: #fafaf8;
+  color: #151515;
+}
+.ig-stage[data-backdrop="dark"] {
+  --dot: rgba(238, 238, 234, 0.15);
+  background-color: #111111;
+  color: #eeeeea;
+}
+.ig-stage[data-backdrop="checker"] {
+  background-image: conic-gradient(
+    var(--fill-2) 25%,
+    transparent 0 50%,
+    var(--fill-2) 0 75%,
+    transparent 0
+  );
+  background-size: 16px 16px;
+}
+.ig-stage-meta {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  color: inherit;
+  opacity: 0.5;
+  font: 400 11px/14px var(--font-mono);
+}
+.ig-stage-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+}
+.ig-stage-art svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+/* The pixel grid over the drawing, one line per cell. */
+.ig-stage-art[data-grid]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, currentColor 22%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, currentColor 22%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: var(--cell) var(--cell);
+  box-shadow: inset -1px -1px 0 color-mix(in srgb, currentColor 22%, transparent);
+}
+.ig-stage-sizes {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+.ig-stage-size {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font: 400 10px/1 var(--font-mono);
+}
+.ig-stage-size > span {
+  opacity: 0.5;
+}
+
+.ig-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 20px 28px;
+}
+.ig-controls,
+.ig-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ig-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ig-row-label {
+  color: var(--ink-3);
+  font: 500 10px/1 var(--px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ig-actions .ig-row-label {
+  margin-bottom: -4px;
+}
+.ig-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Two colour wells side by side: raised keys, the swatch inside with the nested radius. */
+.ig-wells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ig-well {
+  --nest-r: var(--r2);
+  --nest-pad: 4px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--nest-r);
+  background: var(--surface);
+  box-shadow: var(--shadow-key);
+}
+.ig-well[data-disabled] {
+  opacity: 0.5;
+}
+.ig-well-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.ig-well[data-disabled] .ig-well-pick {
+  cursor: not-allowed;
+}
+.ig-well-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.ig-well-pick:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: var(--r-in);
+}
+.ig-well-mark {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-in);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.ig-well-mark[data-auto] {
+  background: linear-gradient(135deg, var(--ink) 50%, var(--bg) 50%);
+}
+.ig-well-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 15px;
+}
+.ig-well-text code {
+  overflow: hidden;
+  color: var(--ink-dim);
+  font: 400 10.5px/14px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ig-well-reset {
+  flex: none;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--r-in);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.ig-well-reset:hover {
+  background: var(--fill-1);
+  color: var(--ink);
+}
+
+/* The React line, in a sunken well like the hero's command. */
+.ig-snippet {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+  background: var(--fill-1);
+  box-shadow: var(--sink);
+  color: var(--ink-muted);
+  font: 400 11.5px/18px var(--font-mono);
+}
+
+.ig-spec {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.ig-spec dt {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+.ig-spec dd {
+  min-width: 0;
+  color: var(--ink-muted);
+}
+.ig-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* A label searches for itself. */
+.ig-word {
+  padding: 0;
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  cursor: pointer;
+}
+.ig-word:hover .fg-badge {
+  color: var(--ink);
+}
+.ig-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ig-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------------------------------------------------------------- narrow screens */
+
+/* Narrower: the panel floats over the grid, centred, with opacity and blur. */
+@media (max-width: 1180px) {
+  .ig[data-open] {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+  .ig-panel {
+    position: fixed;
+    top: calc(var(--nav-h) + 12px);
+    right: 12px;
+    bottom: 12px;
+    z-index: 40;
+    width: min(380px, calc(100vw - 24px));
+    max-height: none;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r3);
+    box-shadow: var(--elev-float, var(--slab));
+  }
+}
+@media (max-width: 860px) {
+  .ig,
+  .ig[data-open] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ig-side {
+    display: none;
+  }
+  .ig-cat-select {
+    display: block;
+    flex: 1 1 160px;
+  }
+  .ig-status-keys {
+    display: none;
+  }
+}
+.ig-row-note {
+  color: var(--ink-dim);
+  font-size: 12.5px;
+}

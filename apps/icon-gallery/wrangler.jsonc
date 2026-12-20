@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "forgeron-icons",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "icons.forgeron.sh", "custom_domain": true }],
+  // Production is icons.forgeron.sh (a release of @forgeron/icons). A pull request uploads a version
+  // that is not deployed and answers on its own https://<prefix>-forgeron-icons.<account>.workers.dev.
+  "workers_dev": false,
+  "preview_urls": true,
+}

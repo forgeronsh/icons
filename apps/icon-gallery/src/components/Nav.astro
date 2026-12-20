@@ -1,0 +1,40 @@
+---
+import { SiteBrand } from "@forgeron/ui";
+import { ArrowUpRight01Icon, toSvg } from "@forgeron/icons";
+
+const out = toSvg(ArrowUpRight01Icon, { size: 12 }) ?? "";
+const themes = [
+  { v: "system", label: "System" },
+  { v: "light", label: "Light" },
+  { v: "dark", label: "Dark" },
+];
+---
+
+<!-- The component gallery's top bar: the wordmark, the sections as flat keys, the theme as a segmented well. -->
+<nav class="nav" aria-label="Main navigation">
+  <div class="rail">
+    <SiteBrand site="icons" />
+    <div class="nav-links">
+      <a href="/" aria-current="page">Icons</a>
+      <a href="https://ui.forgeron.sh">Components <span class="nav-out" set:html={out} /></a>
+    </div>
+    <div class="nav-end">
+      <div class="fg-seg fg-seg-sm" id="theme" role="group" aria-label="Theme">
+        {
+          themes.map((t) => (
+            <button
+              type="button"
+              class="fg-seg-item"
+              data-v={t.v}
+              aria-pressed={t.v === "system" ? "true" : "false"}
+              data-pressed={t.v === "system" ? "" : undefined}
+            >
+              {t.label}
+            </button>
+          ))
+        }
+      </div>
+      <a class="fg-btn fg-btn-primary fg-btn-sm" href="#install">Install</a>
+    </div>
+  </div>
+</nav>

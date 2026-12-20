@@ -3,6 +3,7 @@ import { ClientRouter } from "astro:transitions";
 import "@forgeron/ui/styles.css";
 import "../styles/shell.css";
 import "../styles/icons.css";
+import Foot from "./Foot.astro";
 import Nav from "./Nav.astro";
 
 interface Props {
@@ -46,11 +47,7 @@ const { title, description } = Astro.props;
     <main id="main">
       <slot />
     </main>
-    <footer class="rail foot t-mono dim">
-      <span>@forgeron/icons · Apache-2.0</span>
-      <span>Drawn by Forgeron on a 12-pixel grid · light and dark</span>
-      <a href="https://ui.forgeron.sh">ui.forgeron.sh</a>
-    </footer>
+    <Foot />
     <script>
       import "../lib/view";
       import "../lib/dither-field";

@@ -367,9 +367,8 @@ select {
   border-top: 1px solid var(--line);
 }
 
-/* The shared header and footer follow the full-width page: the edges of the categories and of the grid. */
+/* The shared header and footer line up with the title of the hero (the sections' index column keeps it off the edge). */
 :root {
   --site-w: 100%;
-  --site-pad: 14px;
-  --site-pad-r: 33px;
+  --site-pad: clamp(16px, 9.44vw, 136px);
 }

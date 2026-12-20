@@ -24,9 +24,6 @@ const duo = index.entries.filter((e) => e[4] === 1).length.toLocaleString("en");
     <canvas class="hero-dither" data-dither data-px="4" aria-hidden="true"></canvas>
   </section>
 
-  <div class="rail spacer t-mono dim">
-    <span>/0.1 → Catalog</span><span>[ {total} icons · {index.categories.length} categories ]</span>
-  </div>
   <section class="rail" aria-label="Catalog">
     <link rel="preload" href={`/data/${version}/index.json`} as="fetch" crossorigin="anonymous" />
     <Gallery client:only="react" version={version} />

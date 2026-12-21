@@ -251,7 +251,7 @@ function GalleryBody({ version }: { version: string }) {
   const sizeOf = (s: number) => (openData ? s : 0);
 
   return (
-    <main className="ic">
+    <main className="ic ic-wide">
       <div className="ex">
         <nav className="ex-cats" aria-label="Categories">
           <button
@@ -391,6 +391,37 @@ function GalleryBody({ version }: { version: string }) {
                 <h2 className="ex-name">{openEntry.name}</h2>
                 <p className="ex-desc">{openData?.description ?? ""}</p>
               </div>
+              <div className="ex-split">
+                <Button
+                  variant="primary"
+                  disabled={!openData}
+                  onClick={() => void act("svg", svgOf())}
+                >
+                  <Icon icon={Copy01Icon} size={12} variant="mono" />
+                  {done === "svg"
+                    ? "Copied"
+                    : done === "refused"
+                      ? "Clipboard refused"
+                      : "Copy SVG"}
+                </Button>
+                <span className="ex-split-sep" aria-hidden="true" />
+                <ActionMenu
+                  label="Other ways to take the icon"
+                  align="end"
+                  trigger={
+                    <Button
+                      variant="primary"
+                      size="icon"
+                      disabled={!openData}
+                      aria-label="Other ways to take the icon"
+                    >
+                      <Icon icon={ArrowDown01Icon} size={12} variant="mono" />
+                    </Button>
+                  }
+                  items={menu}
+                  onSelect={onSelect}
+                />
+              </div>
               <div className="ex-views">
                 {[16, 24, 48].map((s) => (
                   <figure key={s}>
@@ -447,37 +478,6 @@ function GalleryBody({ version }: { version: string }) {
                   </div>
                 ) : null}
               </dl>
-              <div className="ex-split">
-                <Button
-                  variant="primary"
-                  disabled={!openData}
-                  onClick={() => void act("svg", svgOf())}
-                >
-                  <Icon icon={Copy01Icon} size={12} variant="mono" />
-                  {done === "svg"
-                    ? "Copied"
-                    : done === "refused"
-                      ? "Clipboard refused"
-                      : "Copy SVG"}
-                </Button>
-                <span className="ex-split-sep" aria-hidden="true" />
-                <ActionMenu
-                  label="Other ways to take the icon"
-                  align="end"
-                  trigger={
-                    <Button
-                      variant="primary"
-                      size="icon"
-                      disabled={!openData}
-                      aria-label="Other ways to take the icon"
-                    >
-                      <Icon icon={ArrowDown01Icon} size={12} variant="mono" />
-                    </Button>
-                  }
-                  items={menu}
-                  onSelect={onSelect}
-                />
-              </div>
             </>
           ) : (
             <p className="ex-desc">Pick an icon to see it larger and take it.</p>

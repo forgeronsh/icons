@@ -86,7 +86,6 @@ body {
 .ic-stage {
   all: unset;
   box-sizing: border-box;
-  box-shadow: inset -1px -1px 0 var(--line);
   width: 100%;
   aspect-ratio: 1;
   display: grid;
@@ -110,28 +109,38 @@ body {
 
 /* draw */
 .ic-draw {
+  --cell: min(40px, calc((100vw - 2 * var(--site-pad)) / 12));
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-12);
-  align-items: center;
+  align-items: start;
 }
 .ic-rows {
-  font: 400 28px/40px var(--font-code);
-  letter-spacing: 0.1em;
+  /* One character per pixel of the drawing: every cell is as wide as it is tall, like a pixel of the canvas. */
+  font: 400 calc(var(--cell) * 0.7) / var(--cell) var(--font-code);
+  letter-spacing: calc(var(--cell) - 1ch);
+  padding: 0 0 0 calc((var(--cell) - 1ch) / 2);
+  width: calc(var(--cell) * 12);
+  height: calc(var(--cell) * 12);
+  box-sizing: border-box;
   white-space: pre;
+  overflow: hidden;
   outline: none;
-  min-height: 480px;
   margin: 0;
-  padding: 0;
   color: var(--ink);
   caret-color: var(--ink-3);
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: -1px -1px;
 }
 .ic-rows:focus {
   background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .ic-canvas {
-  box-shadow: inset -1px -1px 0 var(--line);
-  aspect-ratio: 1;
+  width: calc(var(--cell) * 12);
+  height: calc(var(--cell) * 12);
   display: grid;
   place-items: center;
   background-size: calc(100% / 12) calc(100% / 12);
@@ -259,9 +268,12 @@ body {
 }
 
 /* explorer */
+.ic-wide {
+  max-width: none;
+}
 .ex {
   display: grid;
-  grid-template-columns: 208px minmax(0, 1fr) 336px;
+  grid-template-columns: 208px minmax(0, 1fr) 360px;
   gap: var(--space-8);
   align-items: stretch;
   grid-template-rows: minmax(0, 1fr);
@@ -370,12 +382,14 @@ body {
 .ex-side {
   overflow: auto;
   max-height: 100%;
+  /* Room for what sticks out of its box (focus rings, the side of a pixel letter): nothing is cut. */
+  padding: 4px 8px 16px;
   align-content: start;
   display: grid;
   gap: var(--space-6);
 }
 .ex-big {
-  box-shadow: inset -1px -1px 0 var(--line);
+  width: min(100%, max(160px, calc(100vh - 500px)));
   aspect-ratio: 1;
   display: grid;
   place-items: center;

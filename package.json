@@ -32,6 +32,7 @@
     "vitest": "5.0.5"
   },
   "overrides": {
+    "@forgeron/font": "https://github.com/forgeronsh/font/releases/download/v0.4.0/forgeron-font-0.4.0.tgz",
     "@forgeron/icons": "workspace:*",
     "@forgeron/shaders": "https://github.com/forgeronsh/ui/releases/download/shaders-v0.1.0/forgeron-shaders-0.1.0.tgz"
   },

@@ -1,16 +1,4 @@
 /* icons.forgeron.sh: only our faces (Forgeron Pixel, Forgeron Text), placement only, kit tokens. */
-:root {
-  --font-text: "Forgeron Text", ui-sans-serif, system-ui, sans-serif;
-  --font-pixel: "Forgeron Pixel", "Forgeron Pixel Mono", monospace;
-  --font-code: "Forgeron Pixel Mono", monospace;
-  --ui: var(--font-text);
-  --mono: var(--font-code);
-  --px: var(--font-pixel);
-  --font-sans: var(--font-text);
-  --font-mono: var(--font-code);
-  --font-pixel-face: "Forgeron Pixel";
-  --font-bit: var(--font-pixel);
-}
 body {
   margin: 0;
   background: var(--bg);

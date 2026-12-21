@@ -20,5 +20,4 @@ bun run --cwd apps/icon-gallery dev   # http://localhost:5179
 
 The page frame (header, footer) is the kit's: `SiteHeader` parts and `SiteFooter` of `@forgeron/ui`, as
 on font.forgeron.sh. The explorer has a one-line footer, since it is a tool and not a page to read.
-Only our own faces are used: Forgeron Pixel and Forgeron Text, copied into `public/fonts` until the
-kit ships them. The catalog is fetched as JSON files under a content hash (`src/lib/loader.ts`).
+Only our own faces are used: Forgeron Pixel and Forgeron Text, from `@forgeron/font`. The catalog is fetched as JSON files under a content hash (`src/lib/loader.ts`).

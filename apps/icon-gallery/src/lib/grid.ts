@@ -2,7 +2,6 @@
 
 /** The drawing's size in a tile, in px: multiples of the 12-pixel grid, so every pixel lands whole. */
 export const TILE_SIZES = { s: 24, m: 36, l: 48 } as const;
-export type TileSize = keyof typeof TILE_SIZES;
 
 /** How many tiles a row of a CSS grid holds, from its computed columns. */
 export function columnCount(template: string): number {

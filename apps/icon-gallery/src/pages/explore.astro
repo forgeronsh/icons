@@ -1,0 +1,17 @@
+---
+import Gallery from "../components/Gallery";
+import Layout from "../components/Layout.astro";
+import { catalogData } from "../lib/data";
+
+const { version, index } = catalogData();
+const total = index.entries.length.toLocaleString("en");
+---
+
+<Layout
+  title="Explore the icons · Forgeron icons"
+  description={`${total} pixel icons: search, filter by category, try a colour, copy the SVG.`}
+  tool
+>
+  <link rel="preload" href={`/data/${version}/index.json`} as="fetch" crossorigin="anonymous" />
+  <Gallery client:only="react" version={version} />
+</Layout>

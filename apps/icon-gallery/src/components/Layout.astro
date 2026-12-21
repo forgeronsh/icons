@@ -1,16 +1,22 @@
 ---
-import { ClientRouter } from "astro:transitions";
 import "@forgeron/ui/styles.css";
-import "../styles/shell.css";
-import "../styles/icons.css";
-import Foot from "./Foot.astro";
-import Nav from "./Nav.astro";
+import "../styles/site.css";
+import { Footer, Header, MiniFooter, type NavLink } from "./Frame";
 
 interface Props {
   title: string;
   description: string;
+  /** The explorer is a tool: one-line footer, no link to itself in the header. */
+  tool?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, tool = false } = Astro.props;
+const nav: NavLink[] = tool
+  ? [{ label: "Overview", href: "/" }]
+  : [
+      { label: "Drawing", href: "#draw" },
+      { label: "Tones", href: "#tones" },
+      { label: "Use", href: "#use" },
+    ];
 ---
 
 <!doctype html>
@@ -25,33 +31,15 @@ const { title, description } = Astro.props;
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/fonts/ForgeronSans-Medium.otf" as="font" type="font/otf" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Silkscreen&display=swap"
-    />
-    <!-- The saved theme, before the first paint (the component gallery's key: one choice for both). -->
-    <script is:inline>
-      try {
-        var t = localStorage.getItem("fg-gallery-theme");
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    </script>
-    <ClientRouter />
+    <link rel="preload" href="/fonts/ForgeronText-wght.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ForgeronPixel-Bold.otf" as="font" type="font/otf" crossorigin />
   </head>
   <body>
     <a class="skip fg-btn fg-btn-sm" href="#main">Skip to content</a>
-    <Nav />
-    <main id="main">
+    <Header nav={nav} explore={!tool} />
+    <div id="main">
       <slot />
-    </main>
-    <Foot />
-    <script>
-      import "../lib/view";
-      import "../lib/dither-field";
-      import "../lib/copy";
-    </script>
+    </div>
+    {tool ? <MiniFooter /> : <Footer />}
   </body>
 </html>

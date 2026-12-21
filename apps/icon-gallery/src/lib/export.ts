@@ -1,11 +1,4 @@
-import type { IconRenderOptions } from "@forgeron/icons";
-
-/** What a snippet needs of an icon: its named export. */
-interface Exported {
-  readonly export: string;
-}
-
-// What the detail view copies and downloads.
+// What the explorer copies and downloads.
 
 export type RasterFormat = "png" | "jpg" | "webp";
 
@@ -14,27 +7,6 @@ const MIME: Record<RasterFormat, string> = {
   jpg: "image/jpeg",
   webp: "image/webp",
 };
-
-/** The React snippet for the current settings, only with the props that differ from the defaults. */
-export function reactSnippet(entry: Exported, options: IconRenderOptions): string {
-  const props = [`icon={${entry.export}}`];
-  if (options.variant === "duo") props.push(`variant="duo"`);
-  if (options.size !== undefined && options.size !== 24) props.push(`size={${options.size}}`);
-  if (options.color) props.push(`color="${options.color}"`);
-  if (options.variant === "duo" && options.secondaryColor) {
-    props.push(`secondaryColor="${options.secondaryColor}"`);
-  }
-  return [
-    `import { ${entry.export} } from "@forgeron/icons";`,
-    `import { Icon } from "@forgeron/icons/react";`,
-    "",
-    `<Icon ${props.join(" ")} />`,
-  ].join("\n");
-}
-
-export function importSnippet(entry: Exported): string {
-  return `import { ${entry.export} } from "@forgeron/icons";`;
-}
 
 export async function copyText(text: string): Promise<void> {
   await navigator.clipboard.writeText(text);

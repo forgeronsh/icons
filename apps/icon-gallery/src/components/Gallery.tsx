@@ -1,30 +1,29 @@
 import type { IconVariant } from "@forgeron/icons";
-import { Copy01Icon, GridViewIcon } from "@forgeron/icons";
+import { ArrowDown01Icon, Copy01Icon } from "@forgeron/icons";
 import { Icon } from "@forgeron/icons/react";
 // The renderer alone: the package entry re-exports every icon, which the island should not load.
 import { toSvg } from "@forgeron/icons/render";
 import {
+  ActionMenu,
   Button,
   EmptyState,
-  IconButton,
+  Input,
   PixelLoader,
-  SearchBox,
   Segmented,
-  Select,
-  Toaster,
-  useToast,
+  type ActionMenuEntry,
 } from "@forgeron/ui";
 import {
-  useCallback,
   useDeferredValue,
   useEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { copyText } from "../lib/export";
+import { copyText, download, rasterize } from "../lib/export";
+import { gridStep, TILE_SIZES } from "../lib/grid";
 import { createLoader, type Catalog, type GalleryEntry, type Loader } from "../lib/loader";
 import {
   countByCategory,
@@ -34,68 +33,61 @@ import {
   searchFromQuery,
   type GalleryQuery,
 } from "../lib/search";
-import { gridStep, TILE_SIZES, type TileSize } from "../lib/grid";
-import { IconPanel } from "./IconPanel";
 
-const PAGE = 240;
+// The explorer: categories on the left, search and the grid in the middle, the open icon on the
+// right. One button copies the SVG; its chevron holds the other ways to take the icon.
 
-/** The query in the address bar when the page opens (the island renders on the client only). */
+const PAGE = 360;
+const DEFAULT_ICON = "anvil";
+
+/** The colours to try an icon in. The first is the page's own ink, so a pasted SVG follows the text. */
+const COLORS = [
+  { id: "ink", label: "Ink", value: "currentColor" },
+  { id: "red", label: "Red", value: "#E5484D" },
+  { id: "orange", label: "Orange", value: "#F76B15" },
+  { id: "green", label: "Green", value: "#30A46C" },
+  { id: "blue", label: "Blue", value: "#3E63DD" },
+  { id: "violet", label: "Violet", value: "#8E4EC6" },
+] as const;
+
 const initial = () => queryFromSearch(window.location.search);
 
-/** One icon of the grid: a slab that opens the detail, a key that copies the SVG at once. */
 function Tile({
   entry,
   loader,
   variant,
-  size,
   open,
   onOpen,
-  onCopy,
 }: {
   entry: GalleryEntry;
   loader: Loader;
   variant: IconVariant;
-  size: number;
   open: boolean;
   onOpen: (name: string) => void;
-  onCopy: (entry: GalleryEntry) => void;
 }) {
   const data = loader.get(entry.name);
   return (
-    <li className="ig-cell">
+    <li className="ex-cell">
       <button
         type="button"
-        className="ig-tile"
+        className="ex-tile"
         data-name={entry.name}
         aria-pressed={open}
         title={data?.description ?? entry.name}
         onClick={() => onOpen(entry.name)}
       >
-        <span className="ig-tile-art">
-          {data ? (
-            <Icon icon={data.icon} variant={entry.duo ? variant : "mono"} size={size} />
-          ) : (
-            <PixelLoader cells={3} size="sm" pattern="wave" />
-          )}
-        </span>
-        <span className="ig-tile-name">{entry.name}</span>
+        {data ? (
+          <Icon icon={data.icon} variant={entry.duo ? variant : "mono"} size={TILE_SIZES.s} />
+        ) : (
+          <PixelLoader cells={3} size="sm" pattern="wave" />
+        )}
+        <small>{entry.name}</small>
       </button>
-      <IconButton
-        icon={Copy01Icon}
-        label={`Copy the SVG of ${entry.name}`}
-        size="sm"
-        variant="boxed"
-        className="ig-tile-copy"
-        tabIndex={-1}
-        disabled={!data}
-        onClick={() => onCopy(entry)}
-      />
     </li>
   );
 }
 
 function GalleryBody({ version }: { version: string }) {
-  const toast = useToast();
   const loader = useMemo(() => createLoader(version), [version]);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [failed, setFailed] = useState(false);
@@ -116,9 +108,11 @@ function GalleryBody({ version }: { version: string }) {
     return q;
   });
   const [variant, setVariant] = useState<IconVariant>("duo");
-  const [tileSize, setTileSize] = useState<TileSize>("m");
-  const [open, setOpen] = useState<string | null>(() => initial().icon);
+  const [colour, setColour] = useState<(typeof COLORS)[number]["id"]>("ink");
+  const [open, setOpen] = useState<string>(() => initial().icon ?? DEFAULT_ICON);
+  const [done, setDone] = useState("");
   const grid = useRef<HTMLUListElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLLIElement>(null);
   const deferredText = useDeferredValue(query.text);
   // How many tiles are shown, for this query only: a new query starts again from one page.
@@ -128,11 +122,11 @@ function GalleryBody({ version }: { version: string }) {
 
   // The address bar holds the query, so a search, a category or an icon can be linked.
   useEffect(() => {
-    const next = `${window.location.pathname}${searchFromQuery({ ...query, icon: open })}`;
+    const next = `${window.location.pathname}${searchFromQuery({ ...query, icon: open === DEFAULT_ICON ? null : open })}`;
     try {
       window.history.replaceState(window.history.state, "", next);
     } catch {
-      // A sandboxed frame may refuse to change the address: the gallery works without it.
+      // A sandboxed frame may refuse to change the address: the explorer works without it.
     }
   }, [query, open]);
 
@@ -140,8 +134,6 @@ function GalleryBody({ version }: { version: string }) {
     () => filterEntries(entries, { ...query, text: deferredText }),
     [entries, query, deferredText],
   );
-
-  // The sentinel exists only once the index is in and while tiles remain: observe it again then.
   const more = results.length > limit;
   useEffect(() => {
     const el = sentinel.current;
@@ -150,257 +142,325 @@ function GalleryBody({ version }: { version: string }) {
       ([e]) => {
         if (e?.isIntersecting) setPage({ key, limit: limit + PAGE });
       },
-      { rootMargin: "800px" },
+      { root: scroller.current, rootMargin: "800px" },
     );
     io.observe(el);
     return () => io.disconnect();
   }, [key, limit, more]);
 
-  // `/` goes to the search from anywhere, as on the component gallery.
+  // `/` goes to the search from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement | null)?.closest("input, textarea, select");
       if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
-        document.querySelector<HTMLInputElement>(".ig-search input")?.focus();
+        document.querySelector<HTMLInputElement>(".ex-search input")?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const update = useCallback(
-    (patch: Partial<GalleryQuery>) => setQuery((q) => ({ ...q, ...patch })),
-    [],
-  );
   const shown = useMemo(() => results.slice(0, limit), [results, limit]);
-  const openEntry = open ? byName.get(open) : undefined;
+  const openEntry = byName.get(open);
+  const openData = openEntry ? loader.get(openEntry.name) : undefined;
   // The batches of the tiles on screen and of the open icon, each asked once.
   useEffect(() => loader.need(shown), [loader, shown]);
   useEffect(() => {
     if (openEntry) loader.need([openEntry]);
   }, [loader, openEntry]);
 
-  const copySvg = useCallback(
-    async (entry: GalleryEntry) => {
-      const data = loader.get(entry.name);
-      if (!data) return;
-      try {
-        await copyText(toSvg(data.icon, { variant: entry.duo ? variant : "mono" }));
-        toast.add({ title: `Copied ${entry.name}`, description: "The SVG, in currentColor." });
-      } catch {
-        toast.add({ title: "The clipboard refused", type: "danger" });
-      }
-    },
-    [loader, variant, toast],
-  );
+  const update = (patch: Partial<GalleryQuery>) => setQuery((q) => ({ ...q, ...patch }));
+  const picked = COLORS.find((c) => c.id === colour) ?? COLORS[0];
+  const tone = openEntry?.duo ? variant : "mono";
 
-  const move = useCallback(
-    (step: number) => {
-      const i = results.findIndex((e) => e.name === open);
-      const next = results[(i + step + results.length) % results.length];
-      if (!next) return;
-      setOpen(next.name);
-      // Brings the new tile into view, the panel stays where it is.
-      grid.current
-        ?.querySelector<HTMLElement>(`[data-name="${next.name}"]`)
-        ?.scrollIntoView({ block: "nearest" });
-    },
-    [results, open],
-  );
+  const act = async (id: string, text: string) => {
+    try {
+      await copyText(text);
+      setDone(id);
+    } catch {
+      setDone("refused");
+    }
+    setTimeout(() => setDone(""), 1400);
+  };
 
-  // Arrows walk the grid row by row, Enter opens (the button's own), C copies the SVG.
+  const svgOf = () =>
+    openData ? toSvg(openData.icon, { size: 24, variant: tone, color: picked.value }) : "";
+  const reactOf = () => {
+    if (!openEntry || !openData) return "";
+    const props = [`icon={${openData.export}}`];
+    if (tone === "duo") props.push(`variant="duo"`);
+    if (picked.value !== "currentColor") props.push(`color="${picked.value}"`);
+    return `<Icon ${props.join(" ")} />`;
+  };
+  const onSelect = (id: string) => {
+    if (!openEntry || !openData) return;
+    if (id === "name") void act(id, openEntry.name);
+    if (id === "react") void act(id, reactOf());
+    if (id === "import") void act(id, `import { ${openData.export} } from "@forgeron/icons";`);
+    if (id === "download-svg") {
+      download(
+        new Blob([toSvg(openData.icon, { size: 96, variant: tone, color: picked.value })], {
+          type: "image/svg+xml",
+        }),
+        `${openEntry.name}.svg`,
+      );
+    }
+    if (id === "download-png") {
+      const ink = picked.value === "currentColor" ? "#0a0a0a" : picked.value;
+      void rasterize(
+        toSvg(openData.icon, { size: 96, variant: tone, color: ink }),
+        96,
+        "png",
+        null,
+      ).then((blob) => download(blob, `${openEntry.name}.png`));
+    }
+  };
+  const label = (id: string, text: string) => (done === id ? "Copied" : text);
+  const menu: ActionMenuEntry[] = [
+    { id: "name", label: label("name", "Copy name") },
+    { id: "react", label: label("react", "Copy React") },
+    { id: "import", label: label("import", "Copy import") },
+    { separator: true },
+    { id: "download-svg", label: "Download SVG" },
+    { id: "download-png", label: "Download PNG" },
+  ];
+
+  // Arrows walk the grid row by row, as before.
   const onGridKey = (e: ReactKeyboardEvent<HTMLUListElement>) => {
-    const tile = (e.target as HTMLElement).closest<HTMLButtonElement>(".ig-tile");
+    const tile = (e.target as HTMLElement).closest<HTMLButtonElement>(".ex-tile");
     if (!tile || !grid.current) return;
-    const tiles = [...grid.current.querySelectorAll<HTMLButtonElement>(".ig-tile")];
-    const at = tiles.indexOf(tile);
+    const tiles = [...grid.current.querySelectorAll<HTMLButtonElement>(".ex-tile")];
     const step = gridStep(e.key, grid.current);
     if (step !== 0) {
       e.preventDefault();
-      tiles[Math.max(0, Math.min(tiles.length - 1, at + step))]?.focus();
-      return;
-    }
-    if (e.key === "c" && !e.metaKey && !e.ctrlKey) {
-      const entry = byName.get(tile.dataset.name ?? "");
-      if (entry) void copySvg(entry);
+      tiles[Math.max(0, Math.min(tiles.length - 1, tiles.indexOf(tile) + step))]?.focus();
     }
   };
 
   const category = totals.find((c) => c.id === query.category);
-  const art = TILE_SIZES[tileSize];
+  const side: CSSProperties = {
+    ["--icon-secondary" as string]: picked.value === "currentColor" ? "var(--ink)" : picked.value,
+  };
+  const sizeOf = (s: number) => (openData ? s : 0);
 
   return (
-    <div className="ig" data-open={openEntry ? "" : undefined}>
-      <aside className="side ig-side" aria-label="Categories">
-        <div className="side-group">
-          <p className="side-head">Categories</p>
+    <main className="ic">
+      <div className="ex">
+        <nav className="ex-cats" aria-label="Categories">
           <button
             type="button"
-            className="ig-cat"
-            aria-current={query.category === null ? "page" : undefined}
+            aria-pressed={query.category === null}
             onClick={() => update({ category: null })}
           >
-            <span>All icons</span>
-            <span className="ig-count">{entries.length.toLocaleString("en")}</span>
+            All <span>{entries.length.toLocaleString("en")}</span>
           </button>
           {totals.map((c) => (
             <button
               key={c.id}
               type="button"
-              className="ig-cat"
-              aria-current={query.category === c.id ? "page" : undefined}
+              aria-pressed={query.category === c.id}
               onClick={() => update({ category: query.category === c.id ? null : c.id })}
             >
-              <span>{c.label}</span>
-              <span className="ig-count">{c.total.toLocaleString("en")}</span>
+              {c.label} <span>{c.total.toLocaleString("en")}</span>
             </button>
           ))}
-        </div>
-        <p className="ig-side-note t-small">
-          Categories and labels are our own taxonomy, drawn from the names.
-        </p>
-      </aside>
+        </nav>
 
-      <section className="ig-main" aria-label="Icons">
-        <div className="ig-bar">
-          <SearchBox
-            className="ig-search"
-            shortcut="/"
-            aria-label="Search icons by name, label or alias"
-            placeholder={`Search ${entries.length.toLocaleString("en")} icons…`}
-            value={query.text}
-            onChange={(e) => update({ text: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") update({ text: "" });
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                grid.current?.querySelector<HTMLElement>(".ig-tile")?.focus();
-              }
-            }}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <Select
-            className="ig-cat-select"
-            aria-label="Category"
-            value={query.category ?? ""}
-            onChange={(e) => update({ category: e.target.value || null })}
-            options={[
-              { value: "", label: `All icons (${entries.length})` },
-              ...totals.map((c) => ({ value: c.id, label: `${c.label} (${c.total})` })),
-            ]}
-          />
-          <Segmented
-            label="Variant"
-            value={variant}
-            onChange={(v) => setVariant(v as IconVariant)}
-            options={[
-              { value: "mono", label: "Mono" },
-              { value: "duo", label: "Duo" },
-            ]}
-          />
-          <Segmented
-            label="Size in the grid"
-            value={tileSize}
-            onChange={(v) => setTileSize(v as TileSize)}
-            options={(Object.keys(TILE_SIZES) as TileSize[]).map((s) => ({
-              value: s,
-              label: String(TILE_SIZES[s]),
-              ariaLabel: `${TILE_SIZES[s]} pixels`,
-            }))}
-          />
-        </div>
-        <div className="ig-status">
-          <span className="ig-status-count">
-            <strong>{results.length.toLocaleString("en")}</strong>{" "}
-            {results.length === 1 ? "icon" : "icons"}
-            {category ? <> in {category.label}</> : null}
-            {query.text ? <> for “{query.text}”</> : null}
-          </span>
-          <span className="ig-status-keys">
-            <Icon icon={GridViewIcon} size={12} variant="mono" /> Arrows to move, Enter to open, C
-            to copy
-          </span>
-        </div>
-
-        {!catalog ? (
-          <div className="ig-empty">
-            {failed ? (
-              <EmptyState
-                title="The catalog did not load"
-                description="Check the connection, then reload the page."
-              />
-            ) : (
-              <PixelLoader cells={5} size="lg" pattern="wave" label="Loading the catalog" />
-            )}
-          </div>
-        ) : results.length === 0 ? (
-          <div className="ig-empty">
-            <EmptyState
-              title="No icon matches"
-              description="Try another word, a synonym, or clear the filters."
-              action={
-                <Button size="sm" onClick={() => setQuery(EMPTY_QUERY)}>
-                  Clear filters
-                </Button>
-              }
+        <section className="ex-main" aria-label="Icons">
+          <div className="ex-bar">
+            <Input
+              className="ex-search"
+              aria-label="Search icons by name, label or alias"
+              placeholder={`Search ${entries.length.toLocaleString("en")} icons`}
+              value={query.text}
+              onChange={(e) => update({ text: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") update({ text: "" });
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  grid.current?.querySelector<HTMLElement>(".ex-tile")?.focus();
+                }
+              }}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Segmented
+              label="Tone"
+              size="sm"
+              value={variant}
+              onChange={(v) => setVariant(v as IconVariant)}
+              options={[
+                { value: "mono", label: "One tone" },
+                { value: "duo", label: "Two tones" },
+              ]}
             />
           </div>
-        ) : (
-          <ul
-            ref={grid}
-            className="ig-grid"
-            data-size={tileSize}
-            aria-label="Results"
-            onKeyDown={onGridKey}
-          >
-            {shown.map((entry) => (
-              <Tile
-                key={entry.name}
-                entry={entry}
-                loader={loader}
-                variant={variant}
-                size={art}
-                open={entry.name === open}
-                onOpen={setOpen}
-                onCopy={copySvg}
-              />
-            ))}
-            {shown.length < results.length ? (
-              <li ref={sentinel} className="ig-more" aria-hidden="true">
-                <PixelLoader cells={3} size="md" />
-              </li>
-            ) : null}
-          </ul>
-        )}
-      </section>
+          <span className="ex-count">
+            {results.length.toLocaleString("en")} {results.length === 1 ? "icon" : "icons"}
+            {category ? ` in ${category.label}` : ""}
+            {query.text ? ` for “${query.text}”` : ""}
+          </span>
+          <div className="ex-scroll" ref={scroller}>
+            {!catalog ? (
+              <div className="ex-empty">
+                {failed ? (
+                  <EmptyState
+                    title="The catalog did not load"
+                    description="Check the connection, then reload the page."
+                  />
+                ) : (
+                  <PixelLoader cells={5} size="lg" pattern="wave" label="Loading the catalog" />
+                )}
+              </div>
+            ) : results.length === 0 ? (
+              <div className="ex-empty">
+                <EmptyState
+                  title="No icon matches"
+                  description="Try another word, a synonym, or clear the filters."
+                  action={
+                    <Button size="sm" onClick={() => setQuery(EMPTY_QUERY)}>
+                      Clear filters
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <ul ref={grid} className="ex-tiles" aria-label="Results" onKeyDown={onGridKey}>
+                {shown.map((entry) => (
+                  <Tile
+                    key={entry.name}
+                    entry={entry}
+                    loader={loader}
+                    variant={variant}
+                    open={entry.name === open}
+                    onOpen={setOpen}
+                  />
+                ))}
+                {more ? (
+                  <li ref={sentinel} className="ex-more" aria-hidden="true">
+                    <PixelLoader cells={3} size="md" />
+                  </li>
+                ) : null}
+              </ul>
+            )}
+          </div>
+        </section>
 
-      {openEntry && catalog ? (
-        <IconPanel
-          entry={openEntry}
-          data={loader.get(openEntry.name)}
-          categories={catalog.categories}
-          variant={variant}
-          onVariant={setVariant}
-          onClose={() => {
-            const name = openEntry.name;
-            setOpen(null);
-            grid.current?.querySelector<HTMLElement>(`[data-name="${name}"]`)?.focus();
-          }}
-          onMove={move}
-          onCategory={(id) => update({ category: id, text: "" })}
-          onSearch={(text) => update({ text, category: null })}
-        />
-      ) : null}
-    </div>
+        <aside className="ex-side" aria-label="Icon" style={side}>
+          {openEntry ? (
+            <>
+              <div
+                className="ex-big ic-grid-bg"
+                style={{ ["--g" as string]: openData?.icon.grid ?? 12 }}
+              >
+                {openData ? (
+                  <Icon icon={openData.icon} variant={tone} size={320} color={picked.value} />
+                ) : (
+                  <PixelLoader cells={5} size="lg" pattern="wave" />
+                )}
+              </div>
+              <div>
+                <h2 className="ex-name">{openEntry.name}</h2>
+                <p className="ex-desc">{openData?.description ?? ""}</p>
+              </div>
+              <div className="ex-views">
+                {[16, 24, 48].map((s) => (
+                  <figure key={s}>
+                    {openData ? (
+                      <Icon
+                        icon={openData.icon}
+                        variant={tone}
+                        size={sizeOf(s)}
+                        color={picked.value}
+                      />
+                    ) : null}
+                    <figcaption>{s} px</figcaption>
+                  </figure>
+                ))}
+              </div>
+              <div className="ex-swatches" role="group" aria-label="Colour">
+                {COLORS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={colour === c.id}
+                    aria-label={c.label}
+                    title={c.label}
+                    onClick={() => setColour(c.id)}
+                    style={{ background: c.value === "currentColor" ? "var(--ink)" : c.value }}
+                  />
+                ))}
+              </div>
+              <dl className="ex-facts">
+                <div>
+                  <dt>Category</dt>
+                  <dd>{catalog?.categories.find((c) => c.id === openEntry.category)?.label}</dd>
+                </div>
+                <div>
+                  <dt>Grid</dt>
+                  <dd>
+                    {openData?.icon.grid} × {openData?.icon.grid}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Import</dt>
+                  <dd>{openData?.export}</dd>
+                </div>
+                {openEntry.aliases.length > 0 ? (
+                  <div>
+                    <dt>Also called</dt>
+                    <dd>{openEntry.aliases.slice(0, 3).join(", ")}</dd>
+                  </div>
+                ) : null}
+                {openData?.trademark ? (
+                  <div>
+                    <dt>Trademark</dt>
+                    <dd>{openData.trademark}</dd>
+                  </div>
+                ) : null}
+              </dl>
+              <div className="ex-split">
+                <Button
+                  variant="primary"
+                  disabled={!openData}
+                  onClick={() => void act("svg", svgOf())}
+                >
+                  <Icon icon={Copy01Icon} size={12} variant="mono" />
+                  {done === "svg"
+                    ? "Copied"
+                    : done === "refused"
+                      ? "Clipboard refused"
+                      : "Copy SVG"}
+                </Button>
+                <span className="ex-split-sep" aria-hidden="true" />
+                <ActionMenu
+                  label="Other ways to take the icon"
+                  align="end"
+                  trigger={
+                    <Button
+                      variant="primary"
+                      size="icon"
+                      disabled={!openData}
+                      aria-label="Other ways to take the icon"
+                    >
+                      <Icon icon={ArrowDown01Icon} size={12} variant="mono" />
+                    </Button>
+                  }
+                  items={menu}
+                  onSelect={onSelect}
+                />
+              </div>
+            </>
+          ) : (
+            <p className="ex-desc">Pick an icon to see it larger and take it.</p>
+          )}
+        </aside>
+      </div>
+    </main>
   );
 }
 
 export default function Gallery({ version }: { version: string }) {
-  return (
-    <Toaster limit={2}>
-      <GalleryBody version={version} />
-    </Toaster>
-  );
+  return <GalleryBody version={version} />;
 }

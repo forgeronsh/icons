@@ -110,6 +110,12 @@ function GalleryBody({ version }: { version: string }) {
   const [variant, setVariant] = useState<IconVariant>("duo");
   const [colour, setColour] = useState<(typeof COLORS)[number]["id"]>("ink");
   const [open, setOpen] = useState<string>(() => initial().icon ?? DEFAULT_ICON);
+  // On a phone the icon opens in a sheet over the grid; elsewhere the side panel is always there.
+  const [sheet, setSheet] = useState(false);
+  const pick = (name: string) => {
+    setOpen(name);
+    setSheet(true);
+  };
   const [done, setDone] = useState("");
   const grid = useRef<HTMLUListElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -334,7 +340,7 @@ function GalleryBody({ version }: { version: string }) {
                     loader={loader}
                     variant={variant}
                     open={entry.name === open}
-                    onOpen={setOpen}
+                    onOpen={pick}
                   />
                 ))}
                 {more ? (
@@ -347,9 +353,30 @@ function GalleryBody({ version }: { version: string }) {
           </div>
         </section>
 
-        <aside className="ex-side" aria-label="Icon" style={side}>
+        {sheet ? (
+          <button
+            type="button"
+            className="ex-sheet-veil"
+            aria-label="Close"
+            onClick={() => setSheet(false)}
+          />
+        ) : null}
+        <aside
+          className="ex-side"
+          aria-label="Icon"
+          style={side}
+          data-sheet={sheet ? "" : undefined}
+        >
           {openEntry ? (
             <>
+              <button
+                type="button"
+                className="ex-sheet-close"
+                aria-label="Close"
+                onClick={() => setSheet(false)}
+              >
+                Close
+              </button>
               <div
                 className="ex-big ic-grid-bg"
                 style={{ ["--g" as string]: openData?.icon.grid ?? 12 }}

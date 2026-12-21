@@ -18,26 +18,6 @@ body {
   font: 400 15px/1.6 var(--font-text);
   -webkit-font-smoothing: antialiased;
 }
-.fg-site-foot {
-  border-top: 0;
-}
-/* The columns hug the right edge, the last one meets the end of the wordmark. */
-.fg-site-foot-cols {
-  grid-template-columns: minmax(0, 1fr) repeat(var(--fg-foot-cols, 3), auto);
-  column-gap: calc(var(--space-16) * 2);
-}
-
-/* Footer lockup: the word as tall and as bold as the anvil (banner format). */
-.fg-site-foot-about > .fg-logo {
-  display: none;
-}
-.site-lockup {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--ink);
-  margin-bottom: var(--space-4);
-}
 /* Footer column titles in the reading face, like the links, only stronger. */
 .fg-site-foot-col b {
   font: 500 14px/1.5 var(--font-text);
@@ -48,18 +28,6 @@ body {
 /* Small print in the reading face: Pixel stays for titles and code only. */
 .fg-site-foot-mono {
   font: 400 13px/20px var(--font-text);
-}
-.site-made {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.site-flag {
-  display: block;
-  flex: none;
-}
-.fg-site-foot-cols > .fg-site-foot-col:last-child {
-  padding-right: var(--space-12);
 }
 
 /* ---- icons v2 ---- */
@@ -564,14 +532,6 @@ body {
 .ex-foot-l span:last-child {
   color: var(--ink-3);
 }
-.fg-site-head-act {
-  display: inline-flex;
-  gap: var(--space-2);
-}
-
-.fg-site-foot-about p {
-  max-width: 262px;
-}
 .skip {
   position: absolute;
   left: -9999px;
@@ -604,4 +564,95 @@ body {
   display: grid;
   place-items: center;
   padding: var(--space-16) 0;
+}
+
+/* The explorer from tablet to phone: categories in a row, the icon in a sheet. */
+.ex-sheet-close,
+.ex-sheet-veil {
+  display: none;
+}
+@media (max-width: 640px) {
+  .ex {
+    display: block;
+    height: auto;
+    padding: var(--space-4) 0;
+  }
+  .ex-cats {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 calc(var(--site-pad) * -1) var(--space-4);
+    padding: 0 var(--site-pad);
+  }
+  .ex-cats button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .ex-main {
+    height: auto;
+  }
+  .ex-bar {
+    flex-wrap: wrap;
+  }
+  .ex-bar > :first-child {
+    flex-basis: 100%;
+  }
+  .ex-scroll {
+    overflow: visible;
+  }
+  .ex-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  }
+  .ex-side {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    max-height: 82vh;
+    overflow: auto;
+    padding: var(--space-6) var(--site-pad) var(--space-8);
+    background: var(--bg);
+    box-shadow:
+      0 -1px 0 var(--line),
+      var(--elev-float, 0 -8px 24px rgb(0 0 0 / 0.12));
+    border-radius: 12px 12px 0 0;
+    transform: translateY(105%);
+    transition: transform 0.2s ease;
+  }
+  .ex-side[data-sheet] {
+    transform: none;
+  }
+  .ex-big {
+    width: min(240px, 100%);
+    justify-self: center;
+  }
+  .ex-sheet-close {
+    all: unset;
+    display: block;
+    justify-self: end;
+    cursor: pointer;
+    font: 500 14px/20px var(--font-text);
+    color: var(--ink-2);
+  }
+  .ex-sheet-veil {
+    all: unset;
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+  }
+  .ex-foot {
+    height: auto;
+    padding: var(--space-3) var(--site-pad);
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --site-pad: 20px;
+  }
 }

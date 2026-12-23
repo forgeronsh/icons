@@ -274,7 +274,7 @@ function GalleryBody({ version }: { version: string }) {
         </nav>
 
         <section className="ex-main" aria-label="Icons">
-          <div className="ex-bar">
+          <div className="ex-bar fg-bar">
             <Input
               className="ex-search"
               aria-label="Search icons by name, label or alias"

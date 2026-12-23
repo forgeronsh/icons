@@ -226,6 +226,9 @@ body {
 .ic-stack-wide {
   max-width: none;
 }
+.ic-stack > .fg-seg {
+  justify-self: start;
+}
 .ic-code {
   margin: 0;
   padding: var(--space-6);

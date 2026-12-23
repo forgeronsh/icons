@@ -168,6 +168,7 @@ function Tones() {
       <div className="ic-row ic-tonebar">
         <Segmented
           label="Tone"
+          size="sm"
           value={variant}
           onChange={(x) => setVariant(x as "mono" | "duo")}
           options={[
@@ -177,6 +178,7 @@ function Tones() {
         />
         <Segmented
           label="Second tone"
+          size="sm"
           value={tint}
           onChange={setTint}
           options={[
